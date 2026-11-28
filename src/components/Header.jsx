@@ -15,9 +15,9 @@ function HexCoreMark() {
 export default function Header({ photoCount, isComplete, realtimeStatus, onRefresh, refreshing }) {
   const photoCountLabel = refreshing
     ? photoCount > 0
-      ? `${photoCount} fotos · escaneando`
-      : "Escaneando archivos..."
-    : `${photoCount} ${photoCount === 1 ? "foto" : "fotos"}${isComplete ? "" : " detectadas"}`;
+      ? `${photoCount} registros · actualizando`
+      : "Consultando personas..."
+    : `${photoCount} ${photoCount === 1 ? "registro" : "registros"}${isComplete ? "" : " cargados"}`;
 
   return (
     <header className="relative overflow-hidden border-b border-[#1c3826] bg-[#080e0a]/95">
@@ -27,17 +27,17 @@ export default function Header({ photoCount, isComplete, realtimeStatus, onRefre
         <div className="flex items-center gap-4">
           <HexCoreMark />
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#50bb70]">Signal Feed <span className="text-[#52705b]">//</span> Storage Node</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#50bb70]">Signal Feed <span className="text-[#52705b]">//</span> Personas</p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#e7f7eb] sm:text-3xl">
               Archivo <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#39ff14] via-[#00ff66] to-[#10b981]">visual</span>
             </h1>
-            <p className="mt-1 text-sm text-[#819587]">Telemetría de imágenes · exploración de sectores</p>
+            <p className="mt-1 text-sm text-[#819587]">Índice de personas · registros fotográficos en vivo</p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="tech-panel min-w-36 rounded-xl px-4 py-2.5" aria-live="polite">
-            <p className="text-[9px] font-bold uppercase tracking-[0.23em] text-[#577464]">Image Index</p>
+            <p className="text-[9px] font-bold uppercase tracking-[0.23em] text-[#577464]">Personas Index</p>
             <p className="mt-0.5 text-sm font-semibold text-[#d9f4e0]">{photoCountLabel}</p>
           </div>
           <RealtimeBadge status={realtimeStatus} />
@@ -50,7 +50,7 @@ export default function Header({ photoCount, isComplete, realtimeStatus, onRefre
             <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}>
               <path d="M16.4 8A6.7 6.7 0 0 0 4.7 5.2L3.2 6.7M3.3 3.8v2.9h2.9m-2.6 4.5a6.7 6.7 0 0 0 11.7 2.8l1.5-1.5m-.1 2.9v-2.9h-2.9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-            {refreshing ? "Escaneando..." : "Actualizar ahora"}
+            {refreshing ? "Actualizando..." : "Actualizar ahora"}
           </button>
         </div>
       </div>

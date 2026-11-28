@@ -1,32 +1,36 @@
 import { useState } from "react";
 import { storage } from "../lib/supabaseClient.js";
+import { downloadPhoto } from "../utils/downloadPhoto.js";
 
 function formatDate(value) {
   if (!value) {
-    return null;
+    return "No disponible";
   }
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("es");
 }
 
-function formatSize(bytes) {
-  if (!bytes) {
-    return null;
-  }
-  const units = ["B", "KB", "MB", "GB"];
-  let size = bytes;
-  let unitIndex = 0;
-  while (size >= 1024 && unitIndex < units.length - 1) {
-    size /= 1024;
-    unitIndex++;
-  }
-  return `${size.toFixed(unitIndex === 0 ? 0 : 1)} ${units[unitIndex]}`;
+function ConsentBadge({ label, allowed }) {
+  return (
+    <span className={`rounded-md border px-2 py-1 text-[10px] font-semibold ${
+      allowed
+        ? "border-[#28603a] bg-[#0b1a10] text-[#75e892]"
+        : "border-[#713b36] bg-[#180d0c] text-[#ffaaa0]"
+    }`}>
+      {label}: {allowed ? "Sí" : "No"}
+    </span>
+  );
 }
 
 export default function PhotoCard({ photo, onOpen }) {
   const [imageFailure, setImageFailure] = useState(null);
+  const [downloadError, setDownloadError] = useState("");
+  const [downloading, setDownloading] = useState(false);
 
   async function diagnoseImageFailure() {
+    if (!photo.fullPath) {
+      return;
+    }
     const { error } = await storage.download(photo.fullPath);
     const details = error
       ? JSON.stringify({
@@ -48,12 +52,26 @@ export default function PhotoCard({ photo, onOpen }) {
     });
   }
 
+  async function handleDownload() {
+    setDownloading(true);
+    setDownloadError("");
+    try {
+      const filename = photo.fullPath.split("/").pop() || `${photo.persona_id}.jpg`;
+      await downloadPhoto(photo.fullPath, filename);
+    } catch (error) {
+      console.error("Error de Supabase al descargar la imagen:", error);
+      setDownloadError(error.message || "No fue posible descargar la imagen.");
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <article className="tech-panel overflow-hidden rounded-xl transition hover:-translate-y-0.5 hover:border-[#39ff14]/35 hover:shadow-[0_0_24px_rgba(0,255,102,0.08)]">
       <button
         type="button"
         onClick={() => onOpen(photo)}
-        aria-label={`Ver ${photo.name}`}
+        aria-label={`Ver registro de ${photo.nombre_o_alias}`}
         className="photo-open-button block aspect-[4/3] w-full overflow-hidden bg-[#050806] text-left focus:outline-none"
       >
         {imageFailure ? (
@@ -65,20 +83,38 @@ export default function PhotoCard({ photo, onOpen }) {
         ) : (
           <img
             src={photo.publicUrl}
-            alt={photo.name}
+            alt={`Foto de ${photo.nombre_o_alias}`}
             loading="lazy"
             onError={diagnoseImageFailure}
             className="h-full w-full object-cover"
           />
         )}
       </button>
-      <div className="space-y-1.5 border-t border-[#1c3826] px-4 py-3.5">
-        <p className="truncate text-sm font-semibold text-[#e2f1e7]">{photo.name}</p>
-        <p className="truncate text-[10px] font-semibold uppercase tracking-[0.17em] text-[#65a779]">Sector: {photo.folder}</p>
-        <p className="flex flex-wrap gap-x-3 font-mono text-[10px] text-[#718879]">
-          {formatDate(photo.updatedAt) && <span>{formatDate(photo.updatedAt)}</span>}
-          {formatSize(photo.size) && <span>{formatSize(photo.size)}</span>}
-        </p>
+      <div className="space-y-3 border-t border-[#1c3826] px-4 py-3.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-[#e2f1e7]">{photo.nombre_o_alias}</p>
+            <p className="mt-1 truncate font-mono text-[10px] text-[#718879]">{photo.persona_id}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={!photo.fullPath || downloading}
+            className="tech-outline-button shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {downloading ? "..." : "Descargar"}
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-[#b8cdbd]">
+          <p><span className="text-[#66a979]">Edad:</span> {photo.edad ?? "No disponible"}</p>
+          <p><span className="text-[#66a979]">Registro:</span> {formatDate(photo.fecha_registro)}</p>
+          <p className="col-span-2"><span className="text-[#66a979]">Subida:</span> {formatDate(photo.fecha_subida)}</p>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <ConsentBadge label="Fotografía" allowed={photo.consentimiento_fotografia} />
+          <ConsentBadge label="Nube" allowed={photo.consentimiento_nube} />
+        </div>
+        {downloadError && <p className="break-all text-xs text-[#ff8585]" role="alert">{downloadError}</p>}
       </div>
     </article>
   );
