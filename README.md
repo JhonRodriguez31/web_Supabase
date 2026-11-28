@@ -30,3 +30,4 @@
 - Define las variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_SUPABASE_BUCKET` en la configuración del proyecto.
 
 La publishable key se usa en el cliente del navegador. No configures una secret key en variables `VITE_*` ni la incluyas en el frontend. Para listar y leer objetos, configura las Policies de Storage necesarias en Supabase.
+# Web_SUPA_PHOTOS
