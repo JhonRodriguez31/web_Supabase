@@ -1,0 +1,13 @@
+import { createClient } from "@supabase/supabase-js";
+
+const { VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_SUPABASE_BUCKET } = import.meta.env;
+
+if (!VITE_SUPABASE_URL || !VITE_SUPABASE_PUBLISHABLE_KEY || !VITE_SUPABASE_BUCKET) {
+  throw new Error(
+    "Faltan VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY o VITE_SUPABASE_BUCKET en el archivo .env.",
+  );
+}
+
+export const supabaseClient = createClient(VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY);
+export const storageBucket = VITE_SUPABASE_BUCKET;
+export const storage = supabaseClient.storage.from(storageBucket);
