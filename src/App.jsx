@@ -5,6 +5,7 @@ import Header from "./components/Header.jsx";
 import PhotoGrid from "./components/PhotoGrid.jsx";
 import PhotoLightbox from "./components/PhotoLightbox.jsx";
 import PhotoToolbar from "./components/PhotoToolbar.jsx";
+import PersonMeasurements from "./components/PersonMeasurements.jsx";
 import RegistroBiomedico from "./components/RegistroBiomedico.jsx";
 import { usePersonas } from "./hooks/usePersonas.js";
 import { filterPhotos, getPhotoFolders, groupPhotosByFolder, normalizePersonName } from "./utils/photoFilters.js";
@@ -20,7 +21,12 @@ export default function App() {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [displayCount, setDisplayCount] = useState(DISPLAY_PAGE_SIZE);
   const [registroAbierto, setRegistroAbierto] = useState(false);
+  const [measurementsRefreshKey, setMeasurementsRefreshKey] = useState(0);
   const closeLightbox = useCallback(() => setSelectedPhoto(null), []);
+  const refreshAll = useCallback(() => {
+    setMeasurementsRefreshKey((key) => key + 1);
+    return refresh();
+  }, [refresh]);
 
   const visiblePhotos = useMemo(
     () => filterPhotos(photos, { query, folder: selectedFolder }),
@@ -71,7 +77,7 @@ export default function App() {
         photoCount={photos.length}
         isComplete={isComplete}
         realtimeStatus={realtimeStatus}
-        onRefresh={refresh}
+        onRefresh={refreshAll}
         refreshing={loading}
       />
       <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
@@ -122,10 +128,24 @@ export default function App() {
                   </button>
                 </div>
               )}
-              <PhotoGrid
-                photos={displayedPhotos}
-                onOpenPhoto={setSelectedPhoto}
-              />
+              {showingFolder ? (
+                <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(250px,320px)_minmax(0,1fr)]">
+                  <div className="min-w-0">
+                    <PhotoGrid photos={displayedPhotos} onOpenPhoto={setSelectedPhoto} compact />
+                  </div>
+                  <div className="min-w-0 space-y-5">
+                    {folderPhotos.map((photo) => (
+                      <PersonMeasurements
+                        key={photo.persona_id}
+                        personaId={photo.persona_id}
+                        refreshKey={measurementsRefreshKey}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <PhotoGrid photos={displayedPhotos} onOpenPhoto={setSelectedPhoto} />
+              )}
               {displayedPhotos.length < currentViewPhotos.length && (
                 <div className="mt-8 flex flex-col items-center gap-2">
                   <p className="text-sm text-[#769180]">
@@ -148,7 +168,7 @@ export default function App() {
       {registroAbierto && (
         <RegistroBiomedico
           onClose={() => setRegistroAbierto(false)}
-          onSaved={refresh}
+          onSaved={refreshAll}
         />
       )}
     </div>
