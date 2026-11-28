@@ -63,3 +63,11 @@ python3 registrar_persona.py
 cd ~/biomed/camara
 ls -lh fotos/
 ls -lh registros/ 
+
+
+## Tuner Cloudflare 
+cd ~/biomed/sesiones
+ls -l worker_biomed.py capturar_sesion.py
+python3 -m py_compile worker_biomed.py capturar_sesion.py
+ustreamer   --device=/dev/video0   --resolution=640x480   --format=MJPEG   --encoder=HW   --host=127.0.0.1   --port=8080
+cloudflared tunnel --url http://127.0.0.1:8080

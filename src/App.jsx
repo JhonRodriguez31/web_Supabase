@@ -5,6 +5,7 @@ import Header from "./components/Header.jsx";
 import PhotoGrid from "./components/PhotoGrid.jsx";
 import PhotoLightbox from "./components/PhotoLightbox.jsx";
 import PhotoToolbar from "./components/PhotoToolbar.jsx";
+import RegistroBiomedico from "./components/RegistroBiomedico.jsx";
 import { usePersonas } from "./hooks/usePersonas.js";
 import { filterPhotos, getPhotoFolders, groupPhotosByFolder, normalizePersonName } from "./utils/photoFilters.js";
 
@@ -18,6 +19,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   const [displayCount, setDisplayCount] = useState(DISPLAY_PAGE_SIZE);
+  const [registroAbierto, setRegistroAbierto] = useState(false);
   const closeLightbox = useCallback(() => setSelectedPhoto(null), []);
 
   const visiblePhotos = useMemo(
@@ -73,6 +75,15 @@ export default function App() {
         refreshing={loading}
       />
       <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
+        <div className="mb-5 flex justify-end">
+          <button
+            type="button"
+            onClick={() => setRegistroAbierto(true)}
+            className="rounded-lg bg-[#39ff14] px-5 py-2.5 text-sm font-bold text-[#08150c]"
+          >
+            + Registrar persona
+          </button>
+        </div>
         <PhotoToolbar
           viewMode={viewMode}
           onViewModeChange={changeViewMode}
@@ -134,6 +145,12 @@ export default function App() {
         )}
       </main>
       {selectedPhoto && <PhotoLightbox photo={selectedPhoto} onClose={closeLightbox} />}
+      {registroAbierto && (
+        <RegistroBiomedico
+          onClose={() => setRegistroAbierto(false)}
+          onSaved={refresh}
+        />
+      )}
     </div>
   );
 }
