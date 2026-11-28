@@ -1,13 +1,7 @@
-import { createClient } from '@supabase/supabase-js';
 
-// Clave PUBLICABLE o anon, NUNCA service_role ni DEVICE_UPLOAD_TOKEN.
-const url = import.meta.env.VITE_SUPABASE_URL;
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+// Un unico cliente Supabase en todo React: galeria, registro e historial.
+// Usa solo la clave publicable de Vite (nunca service_role/device tokens).
+import { supabaseClient } from './supabaseClient.js';
 
-export const biomedConfigError = !url || !key
-  ? 'Configura VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY (o VITE_SUPABASE_ANON_KEY).'
-  : '';
-
-export const biomedSupabase = !biomedConfigError
-  ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
-  : null;
+export const biomedSupabase = supabaseClient;
+export const biomedConfigError = '';

@@ -19,20 +19,62 @@ const QUALITY_CLASSES = {
   BAJA: "text-[#ffaaa0] border-[#713b36] bg-[#180d0c]",
 };
 
-let anonymousSessionPromise;
-async function ensureDemoSession() {
-  if (!sb) throw new Error(biomedConfigError || "Configura Supabase en Netlify.");
-  const { data, error } = await sb.auth.getSession();
-  if (error) throw error;
-  if (data.session) return;
-  if (!anonymousSessionPromise) {
-    anonymousSessionPromise = sb.auth.signInAnonymously()
-      .then(({ error: signInError }) => {
-        if (signInError) throw signInError;
-      })
-      .finally(() => { anonymousSessionPromise = undefined; });
+// Acceso administrativo con Supabase Auth. Una cuenta permanente puede iniciar
+// sesion desde cualquier navegador; el permiso real lo comprueban las policies RLS.
+// Nunca guardar contrasenas en .env VITE_*, localStorage ni en el codigo fuente.
+function AdminLogin() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function signIn(event) {
+    event.preventDefault();
+    setLoading(true);
+    setError("");
+    try {
+      const { error: authError } = await sb.auth.signInWithPassword({
+        email: email.trim(), password,
+      });
+      if (authError) throw authError;
+      setPassword("");
+      // onAuthStateChange del historial detecta la sesion y carga los datos.
+    } catch (e) {
+      setError(e?.message || "No se pudo iniciar sesion.");
+    } finally {
+      setLoading(false);
+    }
   }
-  await anonymousSessionPromise;
+
+  return (
+    <div className="mt-4 rounded-xl border border-[#315b3b] bg-[#09160e] p-4">
+      <h4 className="font-semibold text-[#d7eadb]">Acceso al historial: administrador</h4>
+      <p className="mt-1 text-xs text-[#a9c6b1]">
+        Solo la cuenta administradora autorizada en Supabase puede consultar
+        el historial de todas las personas. La sesion queda guardada en este navegador.
+      </p>
+      <form onSubmit={signIn} className="mt-4 grid gap-3">
+        <label className="text-xs text-[#b6d6bf]">
+          Correo del administrador
+          <input type="email" autoComplete="username" required value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="tech-input mt-1 block w-full rounded-lg px-3 py-2.5 text-sm"
+            placeholder="administrador@ejemplo.com" />
+        </label>
+        <label className="text-xs text-[#b6d6bf]">
+          Contrasena
+          <input type="password" autoComplete="current-password" required value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="tech-input mt-1 block w-full rounded-lg px-3 py-2.5 text-sm" />
+        </label>
+        <button type="submit" disabled={loading}
+          className="rounded-lg bg-[#39ff14] px-4 py-2.5 text-sm font-semibold text-[#061008] disabled:opacity-50">
+          {loading ? "Validando acceso..." : "Ingresar y ver mediciones"}
+        </button>
+      </form>
+      {error && <p role="alert" className="mt-3 text-sm text-[#ffaaaa]">{error}</p>}
+    </div>
+  );
 }
 
 function numberOrNull(value) {
@@ -212,17 +254,62 @@ export default function PersonMeasurements({ personaId, refreshKey = 0 }) {
   const [loadingSamples, setLoadingSamples] = useState(false);
   const [sessionsError, setSessionsError] = useState("");
   const [samplesError, setSamplesError] = useState("");
+  const [authSession, setAuthSession] = useState(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const canReadHistory = Boolean(authSession?.user && authSession.user.is_anonymous !== true);
+
+  useEffect(() => {
+    if (!sb) {
+      setAuthError(biomedConfigError || "Falta configurar Supabase.");
+      setAuthReady(true);
+      return;
+    }
+    let active = true;
+    const { data } = sb.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setAuthSession(nextSession);
+      setAuthReady(true);
+    });
+    sb.auth.getSession().then(({ data: current, error }) => {
+      if (!active) return;
+      if (error) setAuthError(error.message);
+      setAuthSession(current?.session || null);
+      setAuthReady(true);
+    }).catch((error) => {
+      if (!active) return;
+      setAuthError(error?.message || "No se pudo consultar la sesion.");
+      setAuthReady(true);
+    });
+    return () => {
+      active = false;
+      data?.subscription?.unsubscribe();
+    };
+  }, []);
+
+  async function signOut() {
+    setSigningOut(true);
+    setAuthError("");
+    try {
+      const { error } = await sb.auth.signOut();
+      if (error) throw error;
+    } catch (error) {
+      setAuthError(error.message || "No se pudo cerrar sesion.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
-    setLoadingSessions(true);
+    setLoadingSessions(Boolean(personaId && canReadHistory));
     setSessionsError("");
     setSessions([]);
     setSelectedSessionId(null);
     setSamples([]);
     async function load() {
       try {
-        await ensureDemoSession();
         const { data, error } = await sb.from("sesiones_biomedicas")
           .select(SESSION_FIELDS)
           .eq("persona_id", personaId)
@@ -238,9 +325,9 @@ export default function PersonMeasurements({ personaId, refreshKey = 0 }) {
         if (active) setLoadingSessions(false);
       }
     }
-    if (personaId) void load();
+    if (personaId && canReadHistory) void load();
     return () => { active = false; };
-  }, [personaId, reload, refreshKey]);
+  }, [personaId, reload, refreshKey, canReadHistory, authSession?.access_token]);
 
   const selectedSession = sessions.find((s) => s.sesion_id === selectedSessionId);
 
@@ -295,11 +382,27 @@ export default function PersonMeasurements({ personaId, refreshKey = 0 }) {
       </div>
 
       {biomedConfigError && <p className="mt-4 rounded-lg border border-red-700 p-3 text-sm text-red-300" role="alert">{biomedConfigError}</p>}
-      {loadingSessions ? <p className="mt-5 text-sm text-[#94ae9b]" role="status">Consultando sesiones en Supabase...</p> : null}
-      {sessionsError && <p className="mt-4 rounded-lg border border-red-700 bg-red-950/20 p-3 text-sm text-red-300" role="alert">No se pudieron leer las sesiones: {sessionsError}. Comprueba las politicas RLS y la sesion anonima del navegador.</p>}
-      {!loadingSessions && !sessionsError && sessions.length === 0 && (
+      {authError && <p className="mt-4 rounded-lg border border-red-700 p-3 text-sm text-red-300" role="alert">{authError}</p>}
+      {!authReady && <p className="mt-4 text-sm text-[#a9c6b1]">Comprobando sesion...</p>}
+      {authReady && !canReadHistory && <AdminLogin />}
+      {canReadHistory && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#9db9a5]">
+          <span>
+            Cuenta: <strong className="text-[#d7eadb]">{authSession?.user?.email || "autenticada"}</strong>
+          </span>
+          <button type="button" disabled={signingOut} onClick={signOut}
+            className="tech-outline-button rounded-lg px-3 py-1.5 font-semibold disabled:opacity-50">
+            {signingOut ? "Cerrando..." : "Cerrar sesion"}
+          </button>
+        </div>
+      )}
+      {canReadHistory && loadingSessions ? <p className="mt-5 text-sm text-[#94ae9b]" role="status">Consultando sesiones en Supabase...</p> : null}
+      {canReadHistory && sessionsError && <p className="mt-4 rounded-lg border border-red-700 bg-red-950/20 p-3 text-sm text-red-300" role="alert">No se pudieron leer las sesiones: {sessionsError}. Comprueba los permisos de la cuenta administradora.</p>}
+      {canReadHistory && !loadingSessions && !sessionsError && sessions.length === 0 && (
         <p className="mt-5 rounded-lg border border-[#315b3b] p-4 text-sm text-[#a9c6b1]">
-          No hay sesiones disponibles para esta persona. Si existen filas en Supabase, revisa las politicas RLS de SELECT en sesiones_biomedicas.
+          No hay sesiones visibles para esta persona. Si en Supabase ya hay mediciones,
+          verifica que este usuario sea el administrador autorizado por la politica RLS.
+          No hagas publicas las mediciones para solucionar este caso.
         </p>
       )}
       {selectedSession && (
