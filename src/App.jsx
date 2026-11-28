@@ -5,13 +5,13 @@ import Header from "./components/Header.jsx";
 import PhotoGrid from "./components/PhotoGrid.jsx";
 import PhotoLightbox from "./components/PhotoLightbox.jsx";
 import PhotoToolbar from "./components/PhotoToolbar.jsx";
-import { useStoragePhotos } from "./hooks/useStoragePhotos.js";
-import { filterPhotos, getPhotoFolders, groupPhotosByFolder } from "./utils/photoFilters.js";
+import { usePersonas } from "./hooks/usePersonas.js";
+import { filterPhotos, getPhotoFolders, groupPhotosByFolder, normalizePersonName } from "./utils/photoFilters.js";
 
 const DISPLAY_PAGE_SIZE = 48;
 
 export default function App() {
-  const { photos, loading, isComplete, error, realtimeStatus, refresh } = useStoragePhotos();
+  const { photos, loading, isComplete, error, realtimeStatus, refresh } = usePersonas();
   const [viewMode, setViewMode] = useState("folders");
   const [selectedFolder, setSelectedFolder] = useState("");
   const [activeFolder, setActiveFolder] = useState("");
@@ -27,21 +27,25 @@ export default function App() {
   const folders = useMemo(() => getPhotoFolders(photos), [photos]);
   const folderGroups = useMemo(() => groupPhotosByFolder(visiblePhotos), [visiblePhotos]);
   const folderPhotos = activeFolder
-    ? visiblePhotos.filter((photo) => photo.folder === activeFolder)
+    ? visiblePhotos.filter((photo) => normalizePersonName(photo.nombre_o_alias) === activeFolder)
     : [];
+  const activePersonName = folders.find((person) => person.key === activeFolder)?.folder || activeFolder;
   const showingFolder = viewMode === "folders" && Boolean(activeFolder);
 
   useEffect(() => {
     if (!selectedPhoto) {
       return;
     }
-    const updatedPhoto = photos.find((photo) => photo.fullPath === selectedPhoto.fullPath);
+    const updatedPhoto = photos.find((photo) => photo.persona_id === selectedPhoto.persona_id);
     setSelectedPhoto(updatedPhoto || null);
   }, [photos, selectedPhoto]);
 
   function changeViewMode(mode) {
     setViewMode(mode);
     setActiveFolder("");
+    if (mode === "all") {
+      setSelectedFolder("");
+    }
     setDisplayCount(DISPLAY_PAGE_SIZE);
   }
 
@@ -89,7 +93,7 @@ export default function App() {
           <div className="tech-panel relative mb-5 overflow-hidden rounded-xl px-5 py-5 text-sm text-[#b8d7c0]" role="status">
             <div className="scan-beam pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#39ff14] to-transparent" />
             <span className="mr-3 inline-block h-2 w-2 animate-pulse rounded-full bg-[#39ff14] shadow-[0_0_12px_#39ff14]" />
-            Cargando fotos de Supabase Storage...
+            Cargando registros de personas...
           </div>
         ) : (
           viewMode === "folders" && !showingFolder ? (
@@ -99,8 +103,8 @@ export default function App() {
               {viewMode === "folders" && (
                 <div className="tech-panel mb-5 flex items-center justify-between gap-4 rounded-xl px-4 py-3">
                   <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#50bb70]">Sector activo</p>
-                    <h2 className="mt-1 text-lg font-semibold text-[#e2f1e7]">{activeFolder}</h2>
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#50bb70]">Persona activa</p>
+                    <h2 className="mt-1 text-lg font-semibold text-[#e2f1e7]">{activePersonName}</h2>
                   </div>
                   <button type="button" onClick={() => setActiveFolder("")} className="tech-outline-button rounded-lg px-3 py-2 text-sm font-medium">
                     Volver a carpetas

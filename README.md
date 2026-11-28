@@ -27,9 +27,11 @@
 - Comando de build: `npm run build`
 - Directorio de salida: `dist`
 - Configura Node.js 22.12.0 o posterior en el entorno de build.
-- Define las variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_SUPABASE_BUCKET` en la configuración del proyecto.
+- Define `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en la configuración del proyecto. `VITE_SUPABASE_BUCKET` es opcional; si no se define, se usa `patient-photos`.
 
-La publishable key se usa en el cliente del navegador. No configures una secret key en variables `VITE_*` ni la incluyas en el frontend. Para listar y leer objetos, configura las Policies de Storage necesarias en Supabase.
+La publishable key se usa en el cliente del navegador. No configures una secret key en variables `VITE_*` ni la incluyas en el frontend.
+
+El dashboard carga los registros de `public.personas` (ordenados por `fecha_subida`) y escucha cambios Realtime de esa tabla. Configura una policy RLS de `SELECT` para el rol de la publishable key y agrega `public.personas` a la publicación Realtime. Las fotos usan `foto_path` dentro del bucket público `patient-photos` (o el bucket configurado en `VITE_SUPABASE_BUCKET`).
 # Web_SUPA_PHOTOS
 
 # Comandos Rasberry PI
