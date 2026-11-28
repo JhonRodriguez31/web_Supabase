@@ -31,3 +31,33 @@
 
 La publishable key se usa en el cliente del navegador. No configures una secret key en variables `VITE_*` ni la incluyas en el frontend. Para listar y leer objetos, configura las Policies de Storage necesarias en Supabase.
 # Web_SUPA_PHOTOS
+
+# Comandos Rasberry PI
+
+## 1. MPU6050 — Movimiento y giroscopio
+   ```sh
+  cd ~/biomed/mpu6050
+   python3 prueba_mpu6050.py
+   ```
+## 2. MAX30102 — Pulso cardíaco
+   ```sh
+cd ~/biomed/max30102
+python3 max30102_bpm_mejorado.py
+   ```
+## 3. Cámara USB — Capturar fotografía
+   ```sh
+cd ~/biomed/camara
+python3 captura.py
+   ```
+Para comprobar que se guardó:
+
+
+
+### Verificar fotos guardadas NUEVO
+cd ~/biomed/camara
+nano registrar_persona.py
+python3 registrar_persona.py
+
+cd ~/biomed/camara
+ls -lh fotos/
+ls -lh registros/ 
